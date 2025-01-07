@@ -24,7 +24,8 @@
           .container('.chart-container')
           .data(dataFlattened)
           .nodeHeight((d) => {
-            return d.data.size ? d.data.size : 170
+            const lines = d.data.members.length;
+            return d.data.size ? d.data.size : 120 + (lines * 20)
           })
           .nodeWidth((d) => 250)
           .initialZoom(0.7)
@@ -46,8 +47,8 @@
           })
           .nodeContent(function (d, i, arr, state) {
             return `
-            <div style="padding-top:0px;background-color:#00f600;margin-left:1px;height:${d.height}px;border-radius:2px;overflow:visible">
-              <div style="height:${d.height}px;padding-top:0px;background-color:white;border:1px solid lightgray;">
+            <div style="padding-top:0px;background-color:#00f600;margin-left:1px;border-radius:2px;overflow:visible">
+              <div style="padding-top:0px;background-color:white;border:1px solid lightgray;">
                <div style="margin-top:0px;background-color:#3AB6E3;height:10px;width:${d.width - 2}px;border-radius:1px"></div>
                <div style="padding:20px; padding-top:5px;text-align:center">
                    <div style="padding-bottom:10px;color:#111672;font-size:20px;font-weight:bold"> ${
