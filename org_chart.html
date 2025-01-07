@@ -1,0 +1,257 @@
+<html>
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+
+  <body>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+    <!-- script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.5.3/jspdf.min.js"></script -->
+    <div
+      class="chart-container"
+      style="height: 1200px; background-color: #f6f6f6"
+    ></div>
+
+    <script>
+      var chart;
+      d3.json(
+        'ombergsliden.json'
+        ).then((dataFlattened) => {
+        console.log(dataFlattened)
+        chart = new d3.OrgChart()
+          .container('.chart-container')
+          .data(dataFlattened)
+          .nodeHeight((d) => {
+            return d.data.size ? d.data.size : 170
+          })
+          .nodeWidth((d) => 250)
+          .initialZoom(0.7)
+          .childrenMargin((d) => 40)
+          .compactMarginBetween((d) => 15)
+          .compactMarginPair((d) => 80)
+          .linkUpdate(function (d, i, arr) {
+            d3.select(this)
+              .attr('stroke', (d) =>
+                d.data._upToTheRootHighlighted ? '#14760D' : '#2CAAE5'
+              )
+              .attr('stroke-width', (d) =>
+                d.data._upToTheRootHighlighted ? 15 : 1
+              );
+
+            if (d.data._upToTheRootHighlighted) {
+              d3.select(this).raise();
+            }
+          })
+          .nodeContent(function (d, i, arr, state) {
+            return `
+            <div style="padding-top:0px;background-color:#00f600;margin-left:1px;height:${d.height}px;border-radius:2px;overflow:visible">
+              <div style="height:${d.height}px;padding-top:0px;background-color:white;border:1px solid lightgray;">
+               <div style="margin-top:0px;background-color:#3AB6E3;height:10px;width:${d.width - 2}px;border-radius:1px"></div>
+               <div style="padding:20px; padding-top:5px;text-align:center">
+                   <div style="padding-bottom:10px;color:#111672;font-size:20px;font-weight:bold"> ${
+                     d.data.name
+                   } </div>
+                   <div style="padding-bottom:5px;color:#404040;font-size:12px;font-weight:bold;margin-top:4px"> ${
+                      d.data.head
+                   } </div>
+                   <div style="color:#404040;font-size:10px;margin-top:0px"> ${
+                      d.data.members.join('<br>')
+                   } </div>
+               </div> 
+              </div>     
+      </div>
+  `;
+          })
+          .nodeUpdate(function (d, i, arr) {
+            d3.select(this)
+              .select('.node-rect')
+              .attr('stroke', (d) =>
+                d.data._highlighted || d.data._upToTheRootHighlighted
+                  ? '#14760D'
+                  : 'none'
+              )
+              .attr(
+                'stroke-width',
+                d.data._highlighted || d.data._upToTheRootHighlighted ? 40 : 1
+              );
+
+          })          .render();
+      });
+/* 
+      function downloadPdf() {
+        chart.exportImg({
+          save: false,
+          onLoad: (base64) => {
+            var pdf = new jsPDF('l', 'px', 'a4');
+            var img = new Image();
+            img.src = base64;
+            img.onload = function () {
+              pdf.addImage(
+                img,
+                'JPEG',
+                5,
+                5,
+                595,
+                ((img.height / img.width) * 595)
+              );
+              pdf.save('chart.pdf');
+            };
+          },
+        });
+      }
+*/
+    </script>
+
+<link
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+rel="stylesheet"
+/>
+<style>
+  body {
+    background-color: #000c0e;
+  }
+</style>
+
+<script>
+  var index = 0;
+  var compact = 0;
+  var actNdCent = 0;
+</script>
+
+
+    <style>
+      .btn {
+        margin: 3px;
+        color: inherit;
+        text-transform: uppercase;
+        word-wrap: break-word;
+        white-space: normal;
+        cursor: pointer;
+        border: 0;
+        border-radius: 0.125rem;
+        -webkit-box-shadow: 0 2px 5px 0 rgb(0 0 0 / 16%),
+          0 2px 10px 0 rgb(0 0 0 / 12%);
+        box-shadow: 0 2px 5px 0 rgb(0 0 0 / 16%), 0 2px 10px 0 rgb(0 0 0 / 12%);
+        -webkit-transition: color 0.15s ease-in-out,
+          background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
+          -webkit-box-shadow 0.15s ease-in-out;
+        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
+          border-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
+        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
+          border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
+          border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out,
+          -webkit-box-shadow 0.15s ease-in-out;
+        padding: 0.84rem 2.14rem;
+        font-size: 0.81rem;
+        display: inline-block;
+        font-weight: 400;
+        color: #212529;
+        text-align: center;
+        vertical-align: middle;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        border: 1px solid transparent;
+        padding: 0.375rem 0.75rem;
+        font-size: 1rem;
+        line-height: 1.5;
+        border-radius: 0.25rem;
+      }
+
+      .btn-action-button {
+        text-transform: lowercase;
+        font-size: 11px !important;
+        border-radius: 7px !important;
+        color: white !important;
+        padding: 4px 5px !important;
+        background-color: #1d2643 !important;
+      }
+
+      .action-buttons {
+        position: absolute;
+        bottom: 10px;
+        right: 35px;
+      }
+
+      .svg-chart-container:before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        background: radial-gradient(circle at center, #04192b 0, #000b0e 100%);
+      }
+    </style>
+    <div class="action-buttons">
+      <button
+        onclick='chart.addNode({imageUrl:"https:\/\/raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",id:"ny_avdelning",parentId:"lokalavdelning",name:"Ny avdelning",size: 125, members: [], head: "Ledare"})'
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-folder-plus"></i> Add Node
+      </button>
+      <br />
+      <button
+        onclick='chart.expandAll().render()'
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-chevron-down"></i> Expand all
+      </button>
+      <br />
+
+      <button
+        onclick='chart.collapseAll().render()'
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-chevron-up"></i> Collapse all</button
+      ><br />
+      <button
+        onclick="chart.fit()"
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-sync"></i> Fit to screen
+      </button>
+      <br />
+      <button
+        onclick="chart.zoomOut()"
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-minus"></i> zoom out</button
+      ><br />
+      <button
+        onclick="chart.zoomIn()"
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-plus"></i> zoom in
+      </button>
+      <br />
+      <button
+        onclick="chart.exportImg({full:true})"
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="far fa-images"></i> Export full img
+      </button>
+      <br />
+
+      <button
+        onclick="chart.exportSvg()"
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-file-download"></i> Export svg
+      </button>
+      <br />
+      <!-- button
+        onclick="downloadPdf()"
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="far fa-file-pdf"></i> Export pdf
+      </button -->
+      <br />
+    </div>
+
+</body>
+  </html>
