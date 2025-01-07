@@ -77,8 +77,11 @@
                 'stroke-width',
                 d.data._highlighted || d.data._upToTheRootHighlighted ? 40 : 1
               );
-
-          })          .render();
+            d3.select(this)
+              .select('.node-button-group')
+              .style('top', (d) => `${d.height - 25}px`);
+          })
+          .render();
       });
 /* 
       function downloadPdf() {
