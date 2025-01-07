@@ -83,7 +83,7 @@
             if (nodeContent.node() && buttonGroup.node()) {
               const contentHeight = nodeContent.node().getBoundingClientRect().height;
               const buttonHeight = buttonGroup.node().getBoundingClientRect().height;
-              buttonGroup.style('top', `${Math.max(contentHeight - buttonHeight, 0)}px`);
+              buttonGroup.style('top', `${contentHeight - buttonHeight}px`);
             }
           })
           .render();
