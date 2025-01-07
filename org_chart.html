@@ -81,9 +81,11 @@
             const buttonGroup = d3.select(this).select('.node-button-group');
 
             if (nodeContent.node() && buttonGroup.node()) {
-              const contentHeight = nodeContent.node().getBoundingClientRect().height;
-              const buttonHeight = buttonGroup.node().getBoundingClientRect().height;
-              buttonGroup.style('top', `${contentHeight - buttonHeight}px`);
+              const contentRect = nodeContent.node().getBoundingClientRect();
+              const buttonRect = buttonGroup.node().getBoundingClientRect();
+              const nodeRect = d3.select(this).node().getBoundingClientRect();
+              const contentOffsetTop = contentRect.top - nodeRect.top;
+              buttonGroup.style('top', `${contentOffsetTop + contentRect.height - buttonRect.height}px`);
             }
           })
           .render();
