@@ -29,9 +29,9 @@
           })
           .nodeWidth((d) => 250)
           .initialZoom(0.7)
-          .childrenMargin((d) => 40)
+          .childrenMargin((d) => 80)
           .compactMarginBetween((d) => 15)
-          .compactMarginPair((d) => 80)
+          .compactMarginPair((d) => 160)
           .linkUpdate(function (d, i, arr) {
             d3.select(this)
               .attr('stroke', (d) =>
