@@ -18,12 +18,20 @@ def load_data():
 
     with open('ombergsliden.json', 'r') as f:
         data = json.load(f)
+    
+    employees = [(
+        item['id'],
+        item['parentId'],
+        item['name'],
+        item.get('size'),
+        item['head'],
+        json.dumps(item['members'])
+    ) for item in data]
 
-    for item in 
-        cursor.execute('''
-            INSERT INTO employees (id, parentId, name, size, head, members)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ''', (item['id'], item['parentId'], item['name'], item.get('size'), item['head'], json.dumps(item['members'])))
+    cursor.executemany('''
+        INSERT INTO employees (id, parentId, name, size, head, members)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ''', employees)
 
     conn.commit()
     conn.close()
