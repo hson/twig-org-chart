@@ -79,11 +79,11 @@
               );
             const nodeContent = d3.select(this).select('.node-content');
             const buttonGroup = d3.select(this).select('.node-button-group');
-
+            
             if (nodeContent.node() && buttonGroup.node()) {
               const contentHeight = nodeContent.node().getBoundingClientRect().height;
               const buttonHeight = buttonGroup.node().getBoundingClientRect().height;
-              buttonGroup.style('top', null)
+              buttonGroup.style('top', null);
               buttonGroup.style('transform', `translateY(${contentHeight - buttonHeight}px)`);
             }
           })
