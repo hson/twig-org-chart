@@ -77,9 +77,12 @@
                 'stroke-width',
                 d.data._highlighted || d.data._upToTheRootHighlighted ? 40 : 1
               );
-            d3.select(this)
-              .select('.node-button-group')
-              .style('top', (d) => `${d.height - 25}px`);
+            const nodeContent = d3.select(this).select('div > div');
+            const contentHeight = nodeContent.node().getBoundingClientRect().height;
+            const buttonGroup = d3.select(this).select('.node-button-group');
+            const buttonHeight = buttonGroup.node().getBoundingClientRect().height;
+
+            buttonGroup.style('top', `${Math.max(contentHeight - buttonHeight, 0)}px`);
           })
           .render();
       });
