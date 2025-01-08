@@ -86,24 +86,33 @@
           })
           .onNodeClick(function(d){
               console.log("onNodeClick", d);
-              openModal(d)
+              clearHighlight();
+              d.data._highlighted = true;
+              chart.render();
+              selectedNode = d;
           })
           .render();
       });
-      function openModal(d){
-        console.log("openModal", d);
-        if(d){
-          document.getElementById('modal-name').value = d.name;
-          document.getElementById('modal-head').value = d.head;
-          document.getElementById('modal-members').value = d.members.join('\\n');
+      let selectedNode = null;
+      function openModal(){
+        console.log("openModal", selectedNode);
+        if(selectedNode){
+          document.getElementById('modal-name').value = selectedNode.data.name;
+          document.getElementById('modal-head').value = selectedNode.data.head;
+          document.getElementById('modal-members').value = selectedNode.data.members.join('\\n');
           document.getElementById('modal').style.display = 'block';
-          document.getElementById('modal').dataset.nodeId = d.id;
+          document.getElementById('modal').dataset.nodeId = selectedNode.data.id;
         }
       }
       
       function closeModal(){
         console.log("closeModal");
         document.getElementById('modal').style.display = 'none';
+      }
+      function clearHighlight(){
+        chart.data().forEach(node => {
+            node._highlighted = false;
+        });
       }
       function saveModal(){
         console.log("saveModal");
@@ -263,6 +272,13 @@
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
+      </button>
+      <br />
+      <button
+        onclick='openModal()'
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-edit"></i> Edit Node
       </button>
       <br />
       <button
