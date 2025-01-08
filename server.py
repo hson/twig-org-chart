@@ -16,5 +16,11 @@ def update_employees():
         json.dump(updated_data, f, indent=2)
     return 'OK'
 
+@app.route('/')
+def get_org_chart():
+    with open('org_chart.html', 'r') as f:
+        html = f.read()
+    return html
+
 if __name__ == '__main__':
     app.run(debug=True, port=5001)
