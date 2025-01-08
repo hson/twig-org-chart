@@ -92,12 +92,12 @@
       });
       function openModal(d){
         console.log("openModal", d);
-        if(d && d.data){
-          document.getElementById('modal-name').value = d.data.name;
-          document.getElementById('modal-head').value = d.data.head;
-          document.getElementById('modal-members').value = d.data.members.join('\\n');
+        if(d){
+          document.getElementById('modal-name').value = d.name;
+          document.getElementById('modal-head').value = d.head;
+          document.getElementById('modal-members').value = d.members.join('\\n');
           document.getElementById('modal').style.display = 'block';
-          document.getElementById('modal').dataset.nodeId = d.data.id;
+          document.getElementById('modal').dataset.nodeId = d.id;
         }
       }
       
