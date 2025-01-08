@@ -280,13 +280,13 @@
     </style>
     <div class="action-buttons">
       <button
-        onclick='let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"Ny avdelning",size: 125, members: [], head: "Ledare"};\
-          newNode.id = "node_" + index++;\
-          if(selectedNode){\
-            newNode.parentId = selectedNode.id;\
-          } else {\
-            newNode.parentId = "lokalavdelning";\
-          }\
+        onclick='let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"Ny avdelning",size: 125, members: [], head: "Ledare"};
+          newNode.id = "node_" + index++;
+          if(selectedNode){
+            newNode.parentId = selectedNode.id;
+          } else {
+            newNode.parentId = "lokalavdelning";
+          }
         ' class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
