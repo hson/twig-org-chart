@@ -144,7 +144,16 @@
       }
       function deleteNode(){
         if(selectedNode){
-            chart.data(chart.data().filter(node => node.id !== selectedNode.id));
+            const deleteNodeAndChildren = (nodeId, data) => {
+                const filteredData = data.filter(node => node.id !== nodeId);
+                const children = data.filter(node => node.parentId === nodeId);
+                let newData = filteredData;
+                children.forEach(child => {
+                    newData = deleteNodeAndChildren(child.id, newData);
+                });
+                return newData;
+            }
+            chart.data(deleteNodeAndChildren(selectedNode.id, chart.data()));
             updateEmployees(chart.data());
             clearHighlight();
             chart.render();
