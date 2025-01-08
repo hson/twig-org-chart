@@ -16,14 +16,16 @@
 
     <script>
       var chart;
-      d3.json('ombergsliden.json').then((data) => {
-        chart = new d3.OrgChart()
-          .container('.chart-container')
-          .data(data)
-           .nodeHeight((d) => {
-            const lines = d.data.members.length;
-            return d.data.size ? d.data.size : 120 + (lines * 20)
-          })
+      fetch('/employees')
+        .then(response => response.json())
+        .then(data => {
+          chart = new d3.OrgChart()
+            .container('.chart-container')
+            .data(data)
+            .nodeHeight((d) => {
+              const lines = d.data.members.length;
+              return d.data.size ? d.data.size : 120 + (lines * 20)
+            })
           .nodeWidth((d) => 250)
           .initialZoom(0.7)
           .childrenMargin((d) => 80)
@@ -93,9 +95,9 @@
               buttonGroup.style('transform', null);
             }
           })
-          .onNodeClick(function(d){
+          .onNodeClick(function (d) {
             console.log("d", d);
-            if(d){
+            if (d) {
               clearHighlight();
               d._highlighted = true;
               selectedNode = d;
@@ -104,9 +106,9 @@
             }
           })
           .render();
-      });
-      
-      function openModal(){
+        });
+
+      function openModal() {
         console.log("openModal", selectedNode);
         if(selectedNode){
             document.getElementById('modal-name').value = selectedNode.name;
