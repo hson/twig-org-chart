@@ -117,6 +117,7 @@
                 node.name = name;
                 node.head = head;
                 node.members = members;
+                node.id = name.toLowerCase().replace(/ /g, '_');
             }
         });
         
