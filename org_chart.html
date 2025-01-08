@@ -67,11 +67,11 @@
             const nodeRect = d3.select(this).select('.node-rect');
             const nodeContent = d3.select(this).select('.node-content');
             const buttonGroup = d3.select(this).select('.node-button-g');
+
             if (nodeFoObjDiv.node() && nodeRect.node()) {
                 const nodeFoObjDivWidth = nodeFoObjDiv.node().getBoundingClientRect().width;
                 const nodeFoObjDivHeight = nodeFoObjDiv.node().getBoundingClientRect().height;
-                console.log("nodeFoObjDivWidth: ", nodeFoObjDivWidth)
-                console.log("nodeFoObjDivHeight: ", nodeFoObjDivHeight)
+
                 nodeRect
                     .attr('width', nodeFoObjDivWidth)
                     .attr('height', nodeFoObjDivHeight)
@@ -287,7 +287,8 @@
           } else {
             newNode.parentId = "lokalavdelning";
           }
-        ' class="btn btn-action-button waves-effect waves-light"
+        ' 
+        class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
       </button>
