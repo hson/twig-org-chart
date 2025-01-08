@@ -89,12 +89,14 @@
           })
           .render();
       });
-      function openModal(data){
-        document.getElementById('modal-name').value = data.name;
-        document.getElementById('modal-head').value = data.head;
-        document.getElementById('modal-members').value = data.members.join('\\n');
-        document.getElementById('modal').style.display = 'block';
-        document.getElementById('modal').dataset.nodeId = data.id;
+      function openModal(d){
+        if(d && d.data){
+          document.getElementById('modal-name').value = d.data.name;
+          document.getElementById('modal-head').value = d.data.head;
+          document.getElementById('modal-members').value = d.data.members.join('\\n');
+          document.getElementById('modal').style.display = 'block';
+          document.getElementById('modal').dataset.nodeId = d.data.id;
+        }
       }
       function closeModal(){
         document.getElementById('modal').style.display = 'none';
