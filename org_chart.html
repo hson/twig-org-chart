@@ -142,6 +142,14 @@
         console.log("closeModal");
         document.getElementById('modal').style.display = 'none';
       }
+      function deleteNode(){
+        if(selectedNode){
+            chart.data(chart.data().filter(node => node.id !== selectedNode.id));
+            updateEmployees(chart.data());
+            clearHighlight();
+            chart.render();
+        }
+      }
       function clearHighlight(){
         chart.data().forEach(node => {
             node._highlighted = false;
@@ -306,6 +314,13 @@
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-edit"></i> Edit Node
+      </button>
+      <br />
+      <button
+        onclick='deleteNode()'
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-trash"></i> Delete Node
       </button>
       <br />
       <button
