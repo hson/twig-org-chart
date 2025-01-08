@@ -16,18 +16,10 @@
 
     <script>
       var chart;
-
-      async function fetchData() {
-        const response = await fetch('/employees');
-        const data = await response.json();
-        return data;
-      }
-
-      fetchData().then(dataFlattened => {
-        console.log(dataFlattened)
+      d3.json('ombergsliden.json').then((data) => {
         chart = new d3.OrgChart()
           .container('.chart-container')
-          .data(dataFlattened)
+          .data(data)
            .nodeHeight((d) => {
             const lines = d.data.members.length;
             return d.data.size ? d.data.size : 120 + (lines * 20)
@@ -94,7 +86,6 @@
           })
           .render();
       });
-/* 
       function downloadPdf() {
         chart.exportImg({
           save: false,
