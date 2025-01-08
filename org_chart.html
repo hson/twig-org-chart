@@ -280,7 +280,15 @@
     </style>
     <div class="action-buttons">
       <button
-        onclick='chart.addNode({imageUrl:"https:\/\/raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",id:"ny_avdelning",parentId:"lokalavdelning",name:"Ny avdelning",size: 125, members: [], head: "Ledare"})'
+        onclick='{
+          let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",id:"ny_avdelning",name:"Ny avdelning",size: 125, members: [], head: "Ledare"};
+          if(selectedNode){
+            newNode.parentId = selectedNode.id;
+          } else {
+            newNode.parentId = "lokalavdelning";
+          }
+          chart.addNode(newNode);
+        }'
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
