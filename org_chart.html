@@ -84,13 +84,6 @@
               buttonGroup.style('transform', null);
             }
           })
-          .onNodeClick(function(d){
-              console.log("onNodeClick", d);
-              clearHighlight();
-              d.data._highlighted = true;
-              chart.render();
-              selectedNode = d;
-          })
           .render();
       });
       let selectedNode = null;
