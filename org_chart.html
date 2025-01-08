@@ -99,14 +99,12 @@
       
       function openModal(){
         console.log("openModal", selectedNode);
-        if(selectedNode){
-          if(selectedNode.data){
+        if(selectedNode && selectedNode.data){
             document.getElementById('modal-name').value = selectedNode.data.name;
             document.getElementById('modal-head').value = selectedNode.data.head;
             document.getElementById('modal-members').value = selectedNode.data.members.join('\\n');
             document.getElementById('modal').style.display = 'block';
             document.getElementById('modal').dataset.nodeId = selectedNode.data.id;
-          }
         }
       }
       
