@@ -287,7 +287,10 @@
           } else {
             newNode.parentId = "lokalavdelning";
           }
-        ' 
+          let chartData = chart.data();
+          chartData.push(newNode);
+          chart.data(chartData).render();
+        '
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
