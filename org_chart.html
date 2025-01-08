@@ -65,6 +65,8 @@
           .nodeUpdate(function (d, i, arr) {
             const nodeOuter = d3.select(this).select('.node-outer');
             const nodeRect = d3.select(this).select('.node-rect');
+            const nodeContent = d3.select(this).select('.node-content');
+            const buttonGroup = d3.select(this).select('.node-button-g');
             
             if (nodeOuter.node() && nodeRect.node()) {
                 const nodeOuterWidth = nodeOuter.node().getBoundingClientRect().width;
@@ -82,7 +84,6 @@
                         d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
                     );
             }
-            const buttonGroup = d3.select(this).select('.node-button-g');
             
             if (nodeContent.node() && buttonGroup.node()) {
               buttonGroup.style('top', null);
