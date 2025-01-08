@@ -85,7 +85,7 @@
             }
           })
           .onNodeClick(function(d){
-            if(d.data){
+            if(d._children){
               clearHighlight();
               d.data._highlighted = true;
               selectedNode = d;
