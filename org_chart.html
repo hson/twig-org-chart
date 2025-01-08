@@ -16,12 +16,10 @@
 
     <script>
       var chart;
-      fetch('/employees')
-        .then(response => response.json())
-        .then(data => {
-          chart = new d3.OrgChart()
-            .container('.chart-container')
-            .data(data)
+      d3.json('ombergsliden.json').then((data) => {
+        chart = new d3.OrgChart()
+          .container('.chart-container')
+          .data(data)
            .nodeHeight((d) => {
             const lines = d.data.members.length;
             return d.data.size ? d.data.size : 120 + (lines * 20)
@@ -65,34 +63,34 @@
   `;
           })
           .nodeUpdate(function (d, i, arr) {
-            const nodeForeignObject = d3.select(this).select('.node-foreign-object');
+            const nodeFoObjDiv = d3.select(this).select('.node-foreign-object-div');
             const nodeRect = d3.select(this).select('.node-rect');
             const nodeContent = d3.select(this).select('.node-content');
             const buttonGroup = d3.select(this).select('.node-button-g');
-
-            if (nodeForeignObject.node() && nodeRect.node()) {
-                const nodeForeignObjectRect = nodeForeignObject.node().getBoundingClientRect();
+            if (nodeFoObjDiv.node() && nodeRect.node()) {
+                const nodeFoObjDivWidth = nodeFoObjDiv.node().getBoundingClientRect().width;
+                const nodeFoObjDivHeight = nodeFoObjDiv.node().getBoundingClientRect().height;
+                console.log("nodeFoObjDivWidth: ", nodeFoObjDivWidth)
+                console.log("nodeFoObjDivHeight: ", nodeFoObjDivHeight)
                 nodeRect
-                    .attr('x', nodeForeignObjectRect.x - nodeForeignObjectRect.x)
-                    .attr('y', nodeForeignObjectRect.y - nodeForeignObjectRect.y)
-                    .attr('width', nodeForeignObjectRect.width)
-                    .attr('height', nodeForeignObjectRect.height)
+                    .attr('width', nodeFoObjDivWidth)
+                    .attr('height', nodeFoObjDivHeight)
                     .attr('stroke', (d) =>
                         d.data._highlighted || d.data._upToTheRootHighlighted
-                            ? '#14760D'
-                            : '#ddd'
+                        ? '#14760D'
+                        : '#ddd'
                     )
                     .attr(
                         'stroke-width',
                         d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
                     );
             }
-
+            
             if (nodeContent.node() && buttonGroup.node()) {
-                buttonGroup.style('top', null);
-                buttonGroup.style('position', 'absolute');
-                buttonGroup.style('bottom', '0px');
-                buttonGroup.style('transform', null);
+              buttonGroup.style('top', null);
+              buttonGroup.style('position', 'absolute');
+              buttonGroup.style('bottom', '0px');
+              buttonGroup.style('transform', null);
             }
           })
           .onNodeClick(function(d){
@@ -143,19 +141,6 @@
             }
         });
         
-        updateChartData();
-        closeModal();
-      }
-      
-      function deleteNode(){
-        if(selectedNode){
-            chart.removeNode(selectedNode.id);
-            selectedNode = null;
-            updateChartData();
-        }
-      }
-      
-      function updateChartData(){
         fetch('/update_employees', {
             method: 'POST',
             headers: {
@@ -168,12 +153,12 @@
                 console.error('Failed to update data on server');
             }
             chart.render();
+            closeModal();
         })
         .catch(error => {
             console.error('Error updating ', error);
         });
       }
-      
       let selectedNode = null;
       function downloadPdf() {
         chart.exportImg({
@@ -295,17 +280,32 @@
     </style>
     <div class="action-buttons">
       <button
-        onclick='{
-          let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"Ny avdelning",size: 125, members: [], head: "Ledare"};
+        onclick='let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"Ny avdelning",size: 125, members: [], head: "Ledare"};
           newNode.id = "node_" + index++;
           if(selectedNode){
             newNode.parentId = selectedNode.id;
           } else {
             newNode.parentId = "lokalavdelning";
           }
-          chart.addNode(newNode);
-          updateChartData();
-        }'
+          fetch('/add_employee', {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(newNode),
+          })
+          .then(response => {
+              if (!response.ok) {
+                  console.error("Failed to add node on server");
+              }
+              d3.json("ombergsliden.json").then((data) => {
+                chart.data(data).render();
+              });
+          })
+          .catch(error => {
+              console.error("Error adding node", error);
+          });
+        }
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
@@ -316,13 +316,6 @@
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-edit"></i> Edit Node
-      </button>
-      <br />
-      <button
-        onclick='deleteNode()'
-        class="btn btn-action-button waves-effect waves-light"
-      >
-        <i class="fas fa-trash"></i> Delete Node
       </button>
       <br />
       <button
