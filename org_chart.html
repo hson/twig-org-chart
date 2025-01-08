@@ -68,11 +68,11 @@
               .attr('stroke', (d) =>
                 d.data._highlighted || d.data._upToTheRootHighlighted
                   ? '#14760D'
-                  : 'none'
+                  : '#ddd'
               )
               .attr(
                 'stroke-width',
-                d.data._highlighted || d.data._upToTheRootHighlighted ? 40 : 1
+                d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
               );
             const nodeContent = d3.select(this).select('.node-content');
             const buttonGroup = d3.select(this).select('.node-button-g');
