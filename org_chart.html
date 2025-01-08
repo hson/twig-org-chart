@@ -140,23 +140,8 @@
             }
         });
         
-        fetch('/update_employees', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(chart.data()),
-        })
-        .then(response => {
-            if (!response.ok) {
-                console.error('Failed to update data on server');
-            }
-            chart.render();
-            closeModal();
-        })
-        .catch(error => {
-            console.error('Error updating ', error);
-        });
+        updateChartData();
+        closeModal();
       }
       let selectedNode = null;
       function downloadPdf() {
@@ -288,22 +273,7 @@
             newNode.parentId = "lokalavdelning";
           }
           chart.addNode(newNode);
-          fetch('/update_employees', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(chart.data()),
-        })
-        .then(response => {
-            if (!response.ok) {
-                console.error('Failed to update data on server');
-            }
-            chart.render();
-        })
-        .catch(error => {
-            console.error('Error updating ', error);
-        });
+          updateChartData();
         }'
         class="btn btn-action-button waves-effect waves-light"
       >
