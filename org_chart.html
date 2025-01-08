@@ -231,6 +231,14 @@
   var index = 0;
   var compact = 0;
   var actNdCent = 0;
+  fetch('/employees')
+    .then(response => response.json())
+    .then(data => {
+        if(data && data.length > 0){
+            const ids = data.map(node => parseInt(node.id.split('_')[1])).filter(id => !isNaN(id));
+            index = ids.length > 0 ? Math.max(...ids) + 1 : 0;
+        }
+    });
 </script>
 
 
