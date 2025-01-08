@@ -65,34 +65,34 @@
   `;
           })
           .nodeUpdate(function (d, i, arr) {
-            const nodeOuter = d3.select(this).select('.node-outer');
+            const nodeForeignObject = d3.select(this).select('.node-foreign-object');
             const nodeRect = d3.select(this).select('.node-rect');
             const nodeContent = d3.select(this).select('.node-content');
             const buttonGroup = d3.select(this).select('.node-button-g');
-            
-            if (nodeOuter.node() && nodeRect.node()) {
-                const nodeOuterRect = nodeOuter.node().getBoundingClientRect();
+
+            if (nodeForeignObject.node() && nodeRect.node()) {
+                const nodeForeignObjectRect = nodeForeignObject.node().getBoundingClientRect();
                 nodeRect
-                    .attr('x', nodeOuterRect.x - nodeOuterRect.x)
-                    .attr('y', nodeOuterRect.y - nodeOuterRect.y)
-                    .attr('width', nodeOuterRect.width)
-                    .attr('height', nodeOuterRect.height)
+                    .attr('x', nodeForeignObjectRect.x - nodeForeignObjectRect.x)
+                    .attr('y', nodeForeignObjectRect.y - nodeForeignObjectRect.y)
+                    .attr('width', nodeForeignObjectRect.width)
+                    .attr('height', nodeForeignObjectRect.height)
                     .attr('stroke', (d) =>
                         d.data._highlighted || d.data._upToTheRootHighlighted
-                        ? '#14760D'
-                        : '#ddd'
+                            ? '#14760D'
+                            : '#ddd'
                     )
                     .attr(
                         'stroke-width',
                         d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
                     );
             }
-            
+
             if (nodeContent.node() && buttonGroup.node()) {
-              buttonGroup.style('top', null);
-              buttonGroup.style('position', 'absolute');
-              buttonGroup.style('bottom', '0px');
-              buttonGroup.style('transform', null);
+                buttonGroup.style('top', null);
+                buttonGroup.style('position', 'absolute');
+                buttonGroup.style('bottom', '0px');
+                buttonGroup.style('transform', null);
             }
           })
           .onNodeClick(function(d){
