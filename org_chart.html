@@ -85,10 +85,12 @@
             }
           })
           .onNodeClick(function(d){
-            clearHighlight();
-            d.data._highlighted = true;
-            selectedNode = d;
-            chart.render();
+            if(d.data){
+              clearHighlight();
+              d.data._highlighted = true;
+              selectedNode = d;
+              chart.render();
+            }
           })
           .render();
       });
