@@ -143,6 +143,26 @@
         updateChartData();
         closeModal();
       }
+      
+      function updateChartData(){
+        fetch('/update_employees', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(chart.data()),
+        })
+        .then(response => {
+            if (!response.ok) {
+                console.error('Failed to update data on server');
+            }
+            chart.render();
+        })
+        .catch(error => {
+            console.error('Error updating ', error);
+        });
+      }
+      
       let selectedNode = null;
       function downloadPdf() {
         chart.exportImg({
