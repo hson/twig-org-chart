@@ -144,6 +144,14 @@
         closeModal();
       }
       
+      function deleteNode(){
+        if(selectedNode){
+            chart.removeNode(selectedNode.id);
+            selectedNode = null;
+            updateChartData();
+        }
+      }
+      
       function updateChartData(){
         fetch('/update_employees', {
             method: 'POST',
@@ -305,6 +313,13 @@
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-edit"></i> Edit Node
+      </button>
+      <br />
+      <button
+        onclick='deleteNode()'
+        class="btn btn-action-button waves-effect waves-light"
+      >
+        <i class="fas fa-trash"></i> Delete Node
       </button>
       <br />
       <button
