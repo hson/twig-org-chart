@@ -85,11 +85,13 @@
             }
           })
           .onNodeClick(function(d){
+              console.log("onNodeClick", d);
               openModal(d)
           })
           .render();
       });
       function openModal(d){
+        console.log("openModal", d);
         if(d && d.data){
           document.getElementById('modal-name').value = d.data.name;
           document.getElementById('modal-head').value = d.data.head;
@@ -99,9 +101,11 @@
         }
       }
       function closeModal(){
+        console.log("closeModal");
         document.getElementById('modal').style.display = 'none';
       }
       function saveModal(){
+        console.log("saveModal");
         const nodeId = document.getElementById('modal').dataset.nodeId;
         const name = document.getElementById('modal-name').value;
         const head = document.getElementById('modal-head').value;
