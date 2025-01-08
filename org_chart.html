@@ -86,9 +86,9 @@
           })
           .onNodeClick(function(d){
             console.log("d", d);
-            if(d && d.data){
+            if(d){
               clearHighlight();
-              d.data._highlighted = true;
+              d._highlighted = true;
               selectedNode = d;
               console.log("selectedNode", selectedNode);
               chart.render();
