@@ -291,7 +291,23 @@
           }
           let chartData = chart.data();
           chartData.push(newNode);
-          chart.data(chartData).render();
+          
+          fetch('/update_employees', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(chartData),
+          })
+          .then(response => {
+              if (!response.ok) {
+                  console.error('Failed to update data on server');
+              }
+              chart.data(chartData).render();
+          })
+          .catch(error => {
+              console.error('Error updating ', error);
+          });
         '
         class="btn btn-action-button waves-effect waves-light"
       >
