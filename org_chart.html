@@ -71,11 +71,12 @@
             const buttonGroup = d3.select(this).select('.node-button-g');
             
             if (nodeOuter.node() && nodeRect.node()) {
-                const nodeOuterWidth = nodeOuter.node().getBoundingClientRect().width;
-                const nodeOuterHeight = nodeOuter.node().getBoundingClientRect().height;
+                const nodeOuterRect = nodeOuter.node().getBoundingClientRect();
                 nodeRect
-                    .attr('width', nodeOuterWidth)
-                    .attr('height', nodeOuterHeight)
+                    .attr('x', nodeOuterRect.x - nodeOuterRect.x)
+                    .attr('y', nodeOuterRect.y - nodeOuterRect.y)
+                    .attr('width', nodeOuterRect.width)
+                    .attr('height', nodeOuterRect.height)
                     .attr('stroke', (d) =>
                         d.data._highlighted || d.data._upToTheRootHighlighted
                         ? '#14760D'
