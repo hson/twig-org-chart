@@ -16,10 +16,12 @@
 
     <script>
       var chart;
-      d3.json('ombergsliden.json').then((data) => {
-        chart = new d3.OrgChart()
-          .container('.chart-container')
-          .data(data)
+      fetch('/employees')
+        .then(response => response.json())
+        .then(data => {
+          chart = new d3.OrgChart()
+            .container('.chart-container')
+            .data(data)
            .nodeHeight((d) => {
             const lines = d.data.members.length;
             return d.data.size ? d.data.size : 120 + (lines * 20)
