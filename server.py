@@ -9,6 +9,12 @@ def get_employees():
         data = json.load(f)
     return json.dumps(data)
 
+@app.route('/ombergsliden.json')
+def get_ombergsliden():
+    with open('ombergsliden.json', 'r') as f:
+        data = json.load(f)
+    return json.dumps(data)
+
 @app.route('/update_employees', methods=['POST'])
 def update_employees():
     updated_data = request.get_json()
