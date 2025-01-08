@@ -287,25 +287,6 @@
           } else {
             newNode.parentId = "lokalavdelning";
           }
-          fetch('/add_employee', {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(newNode),
-          })
-          .then(response => {
-              if (!response.ok) {
-                  console.error("Failed to add node on server");
-              }
-              d3.json("ombergsliden.json").then((data) => {
-                chart.data(data).render();
-              });
-          })
-          .catch(error => {
-              console.error("Error adding node", error);
-          });
-        }
         class="btn btn-action-button waves-effect waves-light"
       >
         <i class="fas fa-folder-plus"></i> Add Node
