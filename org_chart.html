@@ -84,8 +84,37 @@
               buttonGroup.style('transform', null);
             }
           })
+          .onNodeClick(function(d){
+              openModal(d.data)
+          })
           .render();
       });
+      function openModal(data){
+        document.getElementById('modal-name').value = data.name;
+        document.getElementById('modal-head').value = data.head;
+        document.getElementById('modal-members').value = data.members.join('\\n');
+        document.getElementById('modal').style.display = 'block';
+        document.getElementById('modal').dataset.nodeId = data.id;
+      }
+      function closeModal(){
+        document.getElementById('modal').style.display = 'none';
+      }
+      function saveModal(){
+        const nodeId = document.getElementById('modal').dataset.nodeId;
+        const name = document.getElementById('modal-name').value;
+        const head = document.getElementById('modal-head').value;
+        const members = document.getElementById('modal-members').value.split('\\n');
+        
+        chart.data().forEach(node => {
+            if(node.id === nodeId){
+                node.name = name;
+                node.head = head;
+                node.members = members;
+            }
+        });
+        chart.render();
+        closeModal();
+      }
       function downloadPdf() {
         chart.exportImg({
           save: false,
@@ -108,16 +137,28 @@
         });
       }
     </script>
-
-<link
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
-rel="stylesheet"
-/>
-<style>
-  body {
-    background-color: #000c0e;
-  }
-</style>
+    <div id="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);z-index:1000;">
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background-color:white;padding:20px;border-radius:5px;">
+            <h2>Edit Node</h2>
+            <label for="modal-name">Name:</label><br>
+            <input type="text" id="modal-name" name="modal-name"><br>
+            <label for="modal-head">Head:</label><br>
+            <input type="text" id="modal-head" name="modal-head"><br>
+            <label for="modal-members">Members:</label><br>
+            <textarea id="modal-members" name="modal-members"></textarea><br><br>
+            <button onclick="saveModal()">Save</button>
+            <button onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+    <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    rel="stylesheet"
+    />
+    <style>
+    body {
+        background-color: #000c0e;
+    }
+    </style>
 
 <script>
   var index = 0;
