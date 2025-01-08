@@ -86,7 +86,7 @@
           })
           .onNodeClick(function(d){
             console.log("d", d);
-            if(d._children){
+            if(d){
               clearHighlight();
               d.data._highlighted = true;
               selectedNode = d;
