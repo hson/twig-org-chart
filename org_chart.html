@@ -96,10 +96,11 @@
           document.getElementById('modal-name').value = d.data.name;
           document.getElementById('modal-head').value = d.data.head;
           document.getElementById('modal-members').value = d.data.members.join('\\n');
-          document.getElementById('modal').style.display = 'block !important';
+          document.getElementById('modal').style.display = 'block';
           document.getElementById('modal').dataset.nodeId = d.data.id;
         }
       }
+      
       function closeModal(){
         console.log("closeModal");
         document.getElementById('modal').style.display = 'none';
