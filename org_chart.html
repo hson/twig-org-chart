@@ -107,6 +107,25 @@
           })
           .render();
         });
+    
+      function updateEmployees(chartData) {
+        fetch('/update_employees', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(chartData),
+        })
+        .then(response => {
+            if (!response.ok) {
+                console.error('Failed to update data on server');
+            }
+            chart.render();
+        })
+        .catch(error => {
+            console.error('Error updating ', error);
+        });
+      }
 
       function openModal() {
         console.log("openModal", selectedNode);
@@ -142,24 +161,8 @@
                 node.members = members;
             }
         });
-        
-        fetch('/update_employees', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(chart.data()),
-        })
-        .then(response => {
-            if (!response.ok) {
-                console.error('Failed to update data on server');
-            }
-            chart.render();
-            closeModal();
-        })
-        .catch(error => {
-            console.error('Error updating ', error);
-        });
+        updateEmployees(chart.data());
+        closeModal();
       }
       let selectedNode = null;
       function downloadPdf() {
@@ -291,23 +294,7 @@
           }
           let chartData = chart.data();
           chartData.push(newNode);
-          
-          fetch('/update_employees', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(chartData),
-          })
-          .then(response => {
-              if (!response.ok) {
-                  console.error('Failed to update data on server');
-              }
-              chart.data(chartData).render();
-          })
-          .catch(error => {
-              console.error('Error updating ', error);
-          });
+          updateEmployees(chartData);
         '
         class="btn btn-action-button waves-effect waves-light"
       >
