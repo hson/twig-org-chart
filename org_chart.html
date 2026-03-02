@@ -9,13 +9,12 @@
     <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@2?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js?v=1"></script>
     <!-- script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.5.3/jspdf.min.js"></script -->
-    <div
-      class="chart-container"
-      style="height: 1200px; background-color: #f6f6f6"
-    ></div>
+    <div class="chart-container"></div>
 
     <script>
       var chart;
+      const DOUBLE_CLICK_WINDOW_MS = 320;
+      let lastNodeClick = { id: null, time: 0 };
       function estimateWrappedLines(text, maxCharsPerLine) {
         if (!text) {
           return 1;
@@ -35,12 +34,24 @@
         return 70 + (nameLines * 24) + (headLines * 20) + (memberLines * 18);
       }
 
+      function getChartHeight() {
+        const container = document.querySelector('.chart-container');
+        return container ? container.clientHeight : 900;
+      }
+
+      function getChartWidth() {
+        const container = document.querySelector('.chart-container');
+        return container ? container.clientWidth : 1400;
+      }
+
       fetch('/employees')
         .then(response => response.json())
         .then(data => {
           chart = new d3.OrgChart()
             .container('.chart-container')
             .data(data)
+            .svgWidth(getChartWidth())
+            .svgHeight(getChartHeight())
             .nodeHeight((d) => {
               const requested = Number(d.data.size) || 0;
               const required = getRequiredNodeHeight(d.data);
@@ -102,14 +113,36 @@
           .onNodeClick(function (d) {
             console.log("d", d);
             if (d) {
+              const nodeData = d.data || d;
+              const now = Date.now();
+              const isDoubleClick = (
+                lastNodeClick.id === nodeData.id &&
+                (now - lastNodeClick.time) <= DOUBLE_CLICK_WINDOW_MS
+              );
+
               clearHighlight();
               d._highlighted = true;
               selectedNode = d;
               console.log("selectedNode", selectedNode);
               chart.render();
+
+              if (isDoubleClick) {
+                openModal();
+                lastNodeClick = { id: null, time: 0 };
+                return;
+              }
+
+              lastNodeClick = { id: nodeData.id, time: now };
             }
           })
           .render();
+
+          window.addEventListener('resize', function () {
+            chart
+              .svgWidth(getChartWidth())
+              .svgHeight(getChartHeight())
+              .render();
+          });
         });
     
       function updateEmployees(chartData) {
@@ -131,14 +164,75 @@
         });
       }
 
+      let selectedNode = null;
+      let modalMembers = [];
+
+      function renderModalMembers() {
+        const chips = document.getElementById('modal-members-chips');
+        if (!chips) {
+          return;
+        }
+
+        chips.innerHTML = '';
+        modalMembers.forEach((member, index) => {
+          const chip = document.createElement('span');
+          chip.className = 'member-chip';
+          chip.innerHTML = `${member}<button type="button" class="member-chip-remove" data-index="${index}" aria-label="Remove member">&times;</button>`;
+          chips.appendChild(chip);
+        });
+      }
+
+      function addModalMembers(rawValue) {
+        const values = String(rawValue || '')
+          .split(/[,\n;]+/)
+          .map(value => value.trim())
+          .filter(Boolean);
+
+        values.forEach(value => {
+          if (!modalMembers.includes(value)) {
+            modalMembers.push(value);
+          }
+        });
+        renderModalMembers();
+      }
+
+      function commitModalMemberInput() {
+        const input = document.getElementById('modal-member-input');
+        if (!input) {
+          return;
+        }
+        addModalMembers(input.value);
+        input.value = '';
+      }
+
+      function handleModalMemberInputKeydown(event) {
+        if (event.key === 'Enter' || event.key === ',') {
+          event.preventDefault();
+          commitModalMemberInput();
+        }
+      }
+
+      function handleModalMemberInputPaste(event) {
+        const pasted = (event.clipboardData || window.clipboardData).getData('text');
+        if (/[,\n;]/.test(pasted)) {
+          event.preventDefault();
+          addModalMembers(pasted);
+        }
+      }
+
       function openModal() {
         console.log("openModal", selectedNode);
         if(selectedNode){
-            document.getElementById('modal-name').value = selectedNode.name;
-            document.getElementById('modal-head').value = selectedNode.head;
-            document.getElementById('modal-members').value = selectedNode.members.join('\\n');
-            document.getElementById('modal').style.display = 'block';
-            document.getElementById('modal').dataset.nodeId = selectedNode.id;
+            const nodeData = selectedNode.data || selectedNode;
+            document.getElementById('modal-name').value = nodeData.name || '';
+            document.getElementById('modal-head').value = nodeData.head || '';
+            modalMembers = Array.isArray(nodeData.members)
+              ? nodeData.members.map(member => String(member).trim()).filter(Boolean)
+              : [];
+            renderModalMembers();
+            document.getElementById('modal-member-input').value = '';
+            document.getElementById('modal').style.display = 'flex';
+            document.getElementById('modal').dataset.nodeId = nodeData.id;
         }
       }
       
@@ -173,7 +267,8 @@
         const nodeId = document.getElementById('modal').dataset.nodeId;
         const name = document.getElementById('modal-name').value;
         const head = document.getElementById('modal-head').value;
-        const members = document.getElementById('modal-members').value.split('\\n');
+        commitModalMemberInput();
+        const members = modalMembers.slice();
         
         chart.data().forEach(node => {
             if(node.id === nodeId){
@@ -185,7 +280,16 @@
         updateEmployees(chart.data());
         closeModal();
       }
-      let selectedNode = null;
+
+      document.addEventListener('click', function (event) {
+        if (event.target.classList.contains('member-chip-remove')) {
+          const index = Number(event.target.dataset.index);
+          if (!Number.isNaN(index)) {
+            modalMembers.splice(index, 1);
+            renderModalMembers();
+          }
+        }
+      });
       function downloadPdf() {
         chart.exportImg({
           save: false,
@@ -208,26 +312,219 @@
         });
       }
     </script>
-    <div id="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);z-index:1000;">
-        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background-color:white;padding:20px;border-radius:5px;">
-            <h2>Edit Node</h2>
-            <label for="modal-name">Name:</label><br>
-            <input type="text" id="modal-name" name="modal-name"><br>
-            <label for="modal-head">Head:</label><br>
-            <input type="text" id="modal-head" name="modal-head"><br>
-            <label for="modal-members">Members:</label><br>
-            <textarea id="modal-members" name="modal-members"></textarea><br><br>
-            <button onclick="saveModal()">Save</button>
-            <button onclick="closeModal()">Cancel</button>
+    <div id="modal" class="modal-overlay" onclick="if(event.target.id==='modal'){closeModal();}">
+      <div class="modal-card">
+        <div class="modal-title-row">
+          <h2>Edit Node</h2>
+          <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close">&times;</button>
         </div>
+
+        <label for="modal-name">Name</label>
+        <input type="text" id="modal-name" name="modal-name" class="modal-input" />
+
+        <label for="modal-head">Head</label>
+        <input type="text" id="modal-head" name="modal-head" class="modal-input" />
+
+        <label for="modal-member-input">Members</label>
+        <div class="members-editor">
+          <div id="modal-members-chips" class="members-chips"></div>
+          <input
+            type="text"
+            id="modal-member-input"
+            class="modal-input members-input"
+            placeholder="Type a member and press Enter or comma"
+            onkeydown="handleModalMemberInputKeydown(event)"
+            onpaste="handleModalMemberInputPaste(event)"
+          />
+        </div>
+        <div class="members-help">Tip: paste comma-separated values to add multiple members at once.</div>
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn modal-btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="button" class="modal-btn modal-btn-primary" onclick="saveModal()">Save Changes</button>
+        </div>
+      </div>
     </div>
     <link
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
     rel="stylesheet"
     />
     <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #000c0e;
+    }
+
     body {
-        background-color: #000c0e;
+      box-sizing: border-box;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .chart-container {
+      height: calc(100vh - 20px);
+      min-height: 680px;
+      width: 100%;
+      box-sizing: border-box;
+      border: 8px solid #001317;
+      background-color: #f6f6f6;
+      overflow: hidden;
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 20, 40, 0.62);
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-card {
+      width: min(560px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      padding: 20px 22px 18px;
+      border-radius: 12px;
+      border: 1px solid #c8d4ea;
+      background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+      box-shadow: 0 20px 50px rgba(0, 20, 60, 0.35);
+      color: #1e2a44;
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+
+    .modal-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title-row h2 {
+      margin: 0;
+      font-size: 24px;
+      color: #10224d;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 8px;
+      background: #e8efff;
+      color: #223f7f;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-card label {
+      display: block;
+      margin: 10px 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #3d4f77;
+    }
+
+    .modal-input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #b8c7e7;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      color: #172849;
+      background: #fff;
+    }
+
+    .modal-input:focus {
+      outline: 2px solid #9fc5ff;
+      border-color: #4b8dff;
+    }
+
+    .members-editor {
+      border: 1px solid #b8c7e7;
+      border-radius: 10px;
+      background: #fff;
+      padding: 8px;
+    }
+
+    .members-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 12px;
+      margin-bottom: 6px;
+    }
+
+    .member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: #dce9ff;
+      color: #1e3d80;
+    }
+
+    .member-chip-remove {
+      border: 0;
+      background: transparent;
+      color: #244a98;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .members-input {
+      border: 0;
+      padding: 6px 4px;
+    }
+
+    .members-input:focus {
+      outline: none;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .members-help {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #4b5d84;
+    }
+
+    .modal-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-btn-secondary {
+      background: #dfe8fa;
+      color: #29447e;
+    }
+
+    .modal-btn-primary {
+      background: linear-gradient(135deg, #2c6ef2 0%, #1f53be 100%);
+      color: #fff;
     }
     </style>
 
@@ -297,9 +594,10 @@
       }
 
       .action-buttons {
-        position: absolute;
-        bottom: 10px;
-        right: 35px;
+        position: fixed;
+        bottom: 14px;
+        right: 20px;
+        z-index: 1200;
       }
 
       .svg-chart-container:before {
