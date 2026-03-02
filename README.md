@@ -150,9 +150,7 @@ You can reset your local DB data with:
 - No graph-level integrity checks yet (cycle/orphan prevention)
 - Flask development server configuration
 
-## Suggested Next Steps
+## Planning Docs
 
-1. Add graph integrity validation
-2. Add revision/version history for safer concurrent edits
-3. Split frontend JS into modules
-4. Add import/export endpoints for JSON/CSV
+- Deployment modes strategy: `docs/DEPLOYMENT_MODES_PLAN.md`
+- Prioritized implementation backlog: `docs/BACKLOG.md`
