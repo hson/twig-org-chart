@@ -1,4 +1,5 @@
 import json
+import random
 import sqlite3
 from flask import Flask, jsonify, request
 
@@ -18,6 +19,74 @@ CREATE TABLE IF NOT EXISTS employees (
 """
 
 
+def _member_names(prefix, count):
+    return [f"{prefix} Member {i + 1}" for i in range(count)]
+
+
+def generate_example_org_chart(seed=42):
+    rng = random.Random(seed)
+
+    nodes = [
+        {
+            "id": "org_root",
+            "name": "Example Community Organization",
+            "head": "Executive Lead",
+            "members": _member_names("Board", 6),
+            "parentId": None,
+            "size": 200,
+            "tags": ["Board"],
+        },
+    ]
+
+    top_level_teams = [
+        ("operations", "Operations Team"),
+        ("programs", "Programs Team"),
+        ("events", "Events Team"),
+        ("marketing", "Marketing Team"),
+        ("partnerships", "Partnerships Team"),
+        ("support", "Volunteer Support Team"),
+    ]
+
+    for team_id, team_name in top_level_teams:
+        nodes.append(
+            {
+                "id": team_id,
+                "name": team_name,
+                "head": f"{team_name} Lead",
+                "members": _member_names(team_name.split()[0], rng.randint(2, 4)),
+                "parentId": "org_root",
+                "size": 140,
+            }
+        )
+
+    subteams = [
+        ("operations_planning", "Planning", "operations"),
+        ("operations_facilities", "Facilities", "operations"),
+        ("programs_youth", "Youth Program", "programs"),
+        ("programs_adult", "Adult Program", "programs"),
+        ("events_logistics", "Event Logistics", "events"),
+        ("events_speakers", "Speaker Coordination", "events"),
+        ("marketing_web", "Web & Content", "marketing"),
+        ("marketing_social", "Social Media", "marketing"),
+        ("support_onboarding", "Volunteer Onboarding", "support"),
+        ("support_scheduling", "Volunteer Scheduling", "support"),
+    ]
+
+    for node_id, node_name, parent_id in subteams:
+        nodes.append(
+            {
+                "id": node_id,
+                "name": node_name,
+                "head": f"{node_name} Lead",
+                "members": _member_names(node_name.split()[0], rng.randint(1, 3)),
+                "parentId": parent_id,
+                "size": 130,
+            }
+        )
+
+    return nodes
+
+
 def _get_db_file():
     return app.config.get('DB_FILE', DB_FILE)
 
@@ -28,13 +97,39 @@ def _connect_db():
     return conn
 
 
-def _initialize_db(conn):
+def _write_employees(conn, nodes):
+    conn.execute('DELETE FROM employees')
+    for node in nodes:
+        conn.execute(
+            """
+            INSERT INTO employees (id, parentId, name, size, head, members, raw_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                node.get('id'),
+                node.get('parentId'),
+                node.get('name'),
+                node.get('size'),
+                node.get('head', ''),
+                json.dumps(node.get('members', []), ensure_ascii=False),
+                json.dumps(node, ensure_ascii=False),
+            ),
+        )
+
+
+def _initialize_db(conn, seed_if_empty=True):
     conn.execute(EMPLOYEES_TABLE_SCHEMA)
     columns = {
         row['name'] for row in conn.execute('PRAGMA table_info(employees)').fetchall()
     }
     if 'raw_json' not in columns:
         conn.execute('ALTER TABLE employees ADD COLUMN raw_json TEXT')
+
+    if seed_if_empty:
+        count = conn.execute('SELECT COUNT(*) as count FROM employees').fetchone()['count']
+        if count == 0:
+            _write_employees(conn, generate_example_org_chart())
+
     conn.commit()
 
 
@@ -97,10 +192,6 @@ def get_employees():
 
     return jsonify(data), 200
 
-@app.route('/ombergsliden.json')
-def get_ombergsliden():
-    return get_employees()
-
 @app.route('/update_employees', methods=['POST'])
 def update_employees():
     updated_data = request.get_json(silent=True)
@@ -110,25 +201,9 @@ def update_employees():
 
     try:
         with _connect_db() as conn:
-            _initialize_db(conn)
+            _initialize_db(conn, seed_if_empty=False)
             conn.execute('BEGIN')
-            conn.execute('DELETE FROM employees')
-            for node in updated_data:
-                conn.execute(
-                    """
-                    INSERT INTO employees (id, parentId, name, size, head, members, raw_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        node.get('id'),
-                        node.get('parentId'),
-                        node.get('name'),
-                        node.get('size'),
-                        node.get('head', ''),
-                        json.dumps(node.get('members', []), ensure_ascii=False),
-                        json.dumps(node, ensure_ascii=False),
-                    ),
-                )
+            _write_employees(conn, updated_data)
             conn.commit()
     except sqlite3.Error:
         return jsonify({'error': 'Unable to write employee data'}), 500

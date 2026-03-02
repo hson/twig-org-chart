@@ -530,6 +530,7 @@
 
 <script>
   var index = 0;
+  var rootNodeId = null;
   var compact = 0;
   var actNdCent = 0;
   fetch('/employees')
@@ -538,6 +539,8 @@
         if(data && data.length > 0){
             const ids = data.map(node => parseInt(node.id.split('_')[1])).filter(id => !isNaN(id));
             index = ids.length > 0 ? Math.max(...ids) + 1 : 0;
+            const rootNode = data.find(node => node.parentId == null);
+            rootNodeId = rootNode ? rootNode.id : data[0].id;
         }
     });
 </script>
@@ -612,12 +615,12 @@
     </style>
     <div class="action-buttons">
       <button
-        onclick='let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"Ny avdelning",size: 125, members: [], head: "Ledare"};
+        onclick='let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"New Team",size: 125, members: [], head: "Team Lead"};
           newNode.id = "node_" + index++;
           if(selectedNode){
             newNode.parentId = selectedNode.id;
           } else {
-            newNode.parentId = "lokalavdelning";
+            newNode.parentId = rootNodeId;
           }
           let chartData = chart.data();
           chartData.push(newNode);
