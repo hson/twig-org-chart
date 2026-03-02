@@ -1,322 +1,24 @@
+<!doctype html>
 <html>
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Org Chart Editor</title>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/app.css" />
   </head>
 
   <body>
-
-    <script src="https://d3js.org/d3.v7.min.js?v=1"></script>
-    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@2?v=1"></script>
-    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js?v=1"></script>
-    <!-- script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.5.3/jspdf.min.js"></script -->
     <div class="chart-container"></div>
 
-    <script>
-      var chart;
-      const DOUBLE_CLICK_WINDOW_MS = 320;
-      let lastNodeClick = { id: null, time: 0 };
-      function estimateWrappedLines(text, maxCharsPerLine) {
-        if (!text) {
-          return 1;
-        }
-        return Math.max(1, Math.ceil(String(text).length / maxCharsPerLine));
-      }
-
-      function getRequiredNodeHeight(nodeData) {
-        const nameLines = estimateWrappedLines(nodeData.name, 18);
-        const headLines = estimateWrappedLines(nodeData.head, 22);
-        const members = Array.isArray(nodeData.members) ? nodeData.members : [];
-        const memberLines = members.reduce((sum, member) => {
-          return sum + estimateWrappedLines(member, 26);
-        }, 0);
-
-        // header + vertical paddings + text rows + some breathing room
-        return 70 + (nameLines * 24) + (headLines * 20) + (memberLines * 18);
-      }
-
-      function getChartHeight() {
-        const container = document.querySelector('.chart-container');
-        return container ? container.clientHeight : 900;
-      }
-
-      function getChartWidth() {
-        const container = document.querySelector('.chart-container');
-        return container ? container.clientWidth : 1400;
-      }
-
-      fetch('/employees')
-        .then(response => response.json())
-        .then(data => {
-          chart = new d3.OrgChart()
-            .container('.chart-container')
-            .data(data)
-            .svgWidth(getChartWidth())
-            .svgHeight(getChartHeight())
-            .nodeHeight((d) => {
-              const requested = Number(d.data.size) || 0;
-              const required = getRequiredNodeHeight(d.data);
-              return Math.max(requested, required, 125);
-            })
-          .nodeWidth((d) => 250)
-          .initialZoom(0.7)
-          .childrenMargin((d) => 80)
-          .compactMarginBetween((d) => 15)
-          .compactMarginPair((d) => 160)
-          .linkUpdate(function (d, i, arr) {
-            d3.select(this)
-              .attr('stroke', (d) =>
-                d.data._upToTheRootHighlighted ? '#14760D' : '#2CAAE5'
-              )
-              .attr('stroke-width', (d) =>
-                d.data._upToTheRootHighlighted ? 15 : 1
-              );
-
-            if (d.data._upToTheRootHighlighted) {
-              d3.select(this).raise();
-            }
-          })
-          .nodeContent(function (d, i, arr, state) {
-            return `
-            <div class="node-outer" style="width:${d.width}px;height:${d.height}px;margin:0;padding:0;box-sizing:border-box;">
-              <div class="node-inner" style="width:100%;height:100%;margin:0;padding:0;background-color:white;border:1px solid lightgray;box-sizing:border-box;display:flex;flex-direction:column;">
-               <div class="node-header" style="margin:0;background-color:#3AB6E3;height:10px;width:100%;border-radius:1px"></div>
-               <div class="node-content" style="position:relative;padding:20px;padding-top:5px;text-align:center;box-sizing:border-box;flex:1;">
-                   <div class="node-name" style="padding-bottom:10px;color:#111672;font-size:20px;font-weight:bold"> ${
-                     d.data.name
-                   } </div>
-                   <div class="node-head" style="padding-bottom:5px;color:#404040;font-size:16px;font-weight:bold;margin-top:4px"> ${
-                      d.data.head
-                   } </div>
-                   <div class="node-members" style="color:#404040;font-size:14px;margin-top:0px"> ${
-                      d.data.members.join('<br>')
-                   } </div>
-               </div> 
-              </div>     
-      </div>
-  `;
-          })
-          .nodeUpdate(function (d, i, arr) {
-            const nodeRect = d3.select(this).select('.node-rect');
-            if (nodeRect.node()) {
-              nodeRect
-                .attr('stroke', (d) =>
-                  d.data._highlighted || d.data._upToTheRootHighlighted
-                  ? '#14760D'
-                  : '#ddd'
-                )
-                .attr(
-                  'stroke-width',
-                  d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
-                );
-            }
-          })
-          .onNodeClick(function (d) {
-            console.log("d", d);
-            if (d) {
-              const nodeData = d.data || d;
-              const now = Date.now();
-              const isDoubleClick = (
-                lastNodeClick.id === nodeData.id &&
-                (now - lastNodeClick.time) <= DOUBLE_CLICK_WINDOW_MS
-              );
-
-              clearHighlight();
-              d._highlighted = true;
-              selectedNode = d;
-              console.log("selectedNode", selectedNode);
-              chart.render();
-
-              if (isDoubleClick) {
-                openModal();
-                lastNodeClick = { id: null, time: 0 };
-                return;
-              }
-
-              lastNodeClick = { id: nodeData.id, time: now };
-            }
-          })
-          .render();
-
-          window.addEventListener('resize', function () {
-            chart
-              .svgWidth(getChartWidth())
-              .svgHeight(getChartHeight())
-              .render();
-          });
-        });
-    
-      function updateEmployees(chartData) {
-        fetch('/update_employees', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(chartData),
-        })
-        .then(response => {
-            if (!response.ok) {
-                console.error('Failed to update data on server');
-            }
-            chart.render();
-        })
-        .catch(error => {
-            console.error('Error updating ', error);
-        });
-      }
-
-      let selectedNode = null;
-      let modalMembers = [];
-
-      function renderModalMembers() {
-        const chips = document.getElementById('modal-members-chips');
-        if (!chips) {
-          return;
-        }
-
-        chips.innerHTML = '';
-        modalMembers.forEach((member, index) => {
-          const chip = document.createElement('span');
-          chip.className = 'member-chip';
-          chip.innerHTML = `${member}<button type="button" class="member-chip-remove" data-index="${index}" aria-label="Remove member">&times;</button>`;
-          chips.appendChild(chip);
-        });
-      }
-
-      function addModalMembers(rawValue) {
-        const values = String(rawValue || '')
-          .split(/[,\n;]+/)
-          .map(value => value.trim())
-          .filter(Boolean);
-
-        values.forEach(value => {
-          if (!modalMembers.includes(value)) {
-            modalMembers.push(value);
-          }
-        });
-        renderModalMembers();
-      }
-
-      function commitModalMemberInput() {
-        const input = document.getElementById('modal-member-input');
-        if (!input) {
-          return;
-        }
-        addModalMembers(input.value);
-        input.value = '';
-      }
-
-      function handleModalMemberInputKeydown(event) {
-        if (event.key === 'Enter' || event.key === ',') {
-          event.preventDefault();
-          commitModalMemberInput();
-        }
-      }
-
-      function handleModalMemberInputPaste(event) {
-        const pasted = (event.clipboardData || window.clipboardData).getData('text');
-        if (/[,\n;]/.test(pasted)) {
-          event.preventDefault();
-          addModalMembers(pasted);
-        }
-      }
-
-      function openModal() {
-        console.log("openModal", selectedNode);
-        if(selectedNode){
-            const nodeData = selectedNode.data || selectedNode;
-            document.getElementById('modal-name').value = nodeData.name || '';
-            document.getElementById('modal-head').value = nodeData.head || '';
-            modalMembers = Array.isArray(nodeData.members)
-              ? nodeData.members.map(member => String(member).trim()).filter(Boolean)
-              : [];
-            renderModalMembers();
-            document.getElementById('modal-member-input').value = '';
-            document.getElementById('modal').style.display = 'flex';
-            document.getElementById('modal').dataset.nodeId = nodeData.id;
-        }
-      }
-      
-      function closeModal(){
-        console.log("closeModal");
-        document.getElementById('modal').style.display = 'none';
-      }
-      function deleteNode(){
-        if(selectedNode){
-            const deleteNodeAndChildren = (nodeId, data) => {
-                const filteredData = data.filter(node => node.id !== nodeId);
-                const children = data.filter(node => node.parentId === nodeId);
-                let newData = filteredData;
-                children.forEach(child => {
-                    newData = deleteNodeAndChildren(child.id, newData);
-                });
-                return newData;
-            }
-            chart.data(deleteNodeAndChildren(selectedNode.id, chart.data()));
-            updateEmployees(chart.data());
-            clearHighlight();
-            chart.render();
-        }
-      }
-      function clearHighlight(){
-        chart.data().forEach(node => {
-            node._highlighted = false;
-        });
-      }
-      function saveModal(){
-        console.log("saveModal");
-        const nodeId = document.getElementById('modal').dataset.nodeId;
-        const name = document.getElementById('modal-name').value;
-        const head = document.getElementById('modal-head').value;
-        commitModalMemberInput();
-        const members = modalMembers.slice();
-        
-        chart.data().forEach(node => {
-            if(node.id === nodeId){
-                node.name = name;
-                node.head = head;
-                node.members = members;
-            }
-        });
-        updateEmployees(chart.data());
-        closeModal();
-      }
-
-      document.addEventListener('click', function (event) {
-        if (event.target.classList.contains('member-chip-remove')) {
-          const index = Number(event.target.dataset.index);
-          if (!Number.isNaN(index)) {
-            modalMembers.splice(index, 1);
-            renderModalMembers();
-          }
-        }
-      });
-      function downloadPdf() {
-        chart.exportImg({
-          save: false,
-          onLoad: (base64) => {
-            var pdf = new jsPDF('l', 'px', 'a4');
-            var img = new Image();
-            img.src = base64;
-            img.onload = function () {
-              pdf.addImage(
-                img,
-                'JPEG',
-                5,
-                5,
-                595,
-                ((img.height / img.width) * 595)
-              );
-              pdf.save('chart.pdf');
-            };
-          },
-        });
-      }
-    </script>
-    <div id="modal" class="modal-overlay" onclick="if(event.target.id==='modal'){closeModal();}">
-      <div class="modal-card">
+    <div id="modal" class="modal-overlay">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-title-row">
-          <h2>Edit Node</h2>
-          <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close">&times;</button>
+          <h2 id="modal-title">Edit Node</h2>
+          <button id="modal-close" type="button" class="modal-close" aria-label="Close">&times;</button>
         </div>
 
         <label for="modal-name">Name</label>
@@ -333,375 +35,63 @@
             id="modal-member-input"
             class="modal-input members-input"
             placeholder="Type a member and press Enter or comma"
-            onkeydown="handleModalMemberInputKeydown(event)"
-            onpaste="handleModalMemberInputPaste(event)"
           />
         </div>
         <div class="members-help">Tip: paste comma-separated values to add multiple members at once.</div>
 
         <div class="modal-actions">
-          <button type="button" class="modal-btn modal-btn-secondary" onclick="closeModal()">Cancel</button>
-          <button type="button" class="modal-btn modal-btn-primary" onclick="saveModal()">Save Changes</button>
+          <button id="modal-cancel" type="button" class="modal-btn modal-btn-secondary">Cancel</button>
+          <button id="modal-save" type="button" class="modal-btn modal-btn-primary">Save Changes</button>
         </div>
       </div>
     </div>
-    <link
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
-    rel="stylesheet"
-    />
-    <style>
-    html, body {
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      background-color: #000c0e;
-    }
 
-    body {
-      box-sizing: border-box;
-      padding: 10px;
-      overflow: hidden;
-    }
-
-    .chart-container {
-      height: calc(100vh - 20px);
-      min-height: 680px;
-      width: 100%;
-      box-sizing: border-box;
-      border: 8px solid #001317;
-      background-color: #f6f6f6;
-      overflow: hidden;
-    }
-
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      align-items: center;
-      justify-content: center;
-      background: rgba(9, 20, 40, 0.62);
-      backdrop-filter: blur(3px);
-    }
-
-    .modal-card {
-      width: min(560px, calc(100vw - 32px));
-      max-height: calc(100vh - 48px);
-      overflow: auto;
-      padding: 20px 22px 18px;
-      border-radius: 12px;
-      border: 1px solid #c8d4ea;
-      background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
-      box-shadow: 0 20px 50px rgba(0, 20, 60, 0.35);
-      color: #1e2a44;
-      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
-    }
-
-    .modal-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .modal-title-row h2 {
-      margin: 0;
-      font-size: 24px;
-      color: #10224d;
-    }
-
-    .modal-close {
-      width: 32px;
-      height: 32px;
-      border: 0;
-      border-radius: 8px;
-      background: #e8efff;
-      color: #223f7f;
-      font-size: 22px;
-      line-height: 1;
-      cursor: pointer;
-    }
-
-    .modal-card label {
-      display: block;
-      margin: 10px 0 6px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #3d4f77;
-    }
-
-    .modal-input {
-      width: 100%;
-      box-sizing: border-box;
-      border: 1px solid #b8c7e7;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 15px;
-      color: #172849;
-      background: #fff;
-    }
-
-    .modal-input:focus {
-      outline: 2px solid #9fc5ff;
-      border-color: #4b8dff;
-    }
-
-    .members-editor {
-      border: 1px solid #b8c7e7;
-      border-radius: 10px;
-      background: #fff;
-      padding: 8px;
-    }
-
-    .members-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      min-height: 12px;
-      margin-bottom: 6px;
-    }
-
-    .member-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 8px;
-      border-radius: 999px;
-      font-size: 13px;
-      background: #dce9ff;
-      color: #1e3d80;
-    }
-
-    .member-chip-remove {
-      border: 0;
-      background: transparent;
-      color: #244a98;
-      cursor: pointer;
-      font-size: 15px;
-      line-height: 1;
-      padding: 0 2px;
-    }
-
-    .members-input {
-      border: 0;
-      padding: 6px 4px;
-    }
-
-    .members-input:focus {
-      outline: none;
-      border: 0;
-      box-shadow: none;
-    }
-
-    .members-help {
-      margin-top: 6px;
-      font-size: 12px;
-      color: #4b5d84;
-    }
-
-    .modal-actions {
-      margin-top: 16px;
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
-
-    .modal-btn {
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .modal-btn-secondary {
-      background: #dfe8fa;
-      color: #29447e;
-    }
-
-    .modal-btn-primary {
-      background: linear-gradient(135deg, #2c6ef2 0%, #1f53be 100%);
-      color: #fff;
-    }
-    </style>
-
-<script>
-  var index = 0;
-  var rootNodeId = null;
-  var compact = 0;
-  var actNdCent = 0;
-  fetch('/employees')
-    .then(response => response.json())
-    .then(data => {
-        if(data && data.length > 0){
-            const ids = data.map(node => parseInt(node.id.split('_')[1])).filter(id => !isNaN(id));
-            index = ids.length > 0 ? Math.max(...ids) + 1 : 0;
-            const rootNode = data.find(node => node.parentId == null);
-            rootNodeId = rootNode ? rootNode.id : data[0].id;
-        }
-    });
-</script>
-
-
-    <style>
-      .btn {
-        margin: 3px;
-        color: inherit;
-        text-transform: uppercase;
-        word-wrap: break-word;
-        white-space: normal;
-        cursor: pointer;
-        border: 0;
-        border-radius: 0.125rem;
-        -webkit-box-shadow: 0 2px 5px 0 rgb(0 0 0 / 16%),
-          0 2px 10px 0 rgb(0 0 0 / 12%);
-        box-shadow: 0 2px 5px 0 rgb(0 0 0 / 16%), 0 2px 10px 0 rgb(0 0 0 / 12%);
-        -webkit-transition: color 0.15s ease-in-out,
-          background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-          -webkit-box-shadow 0.15s ease-in-out;
-        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
-          border-color 0.15s ease-in-out, -webkit-box-shadow 0.15s ease-in-out;
-        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
-          border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-        transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out,
-          border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out,
-          -webkit-box-shadow 0.15s ease-in-out;
-        padding: 0.84rem 2.14rem;
-        font-size: 0.81rem;
-        display: inline-block;
-        font-weight: 400;
-        color: #212529;
-        text-align: center;
-        vertical-align: middle;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        user-select: none;
-        border: 1px solid transparent;
-        padding: 0.375rem 0.75rem;
-        font-size: 1rem;
-        line-height: 1.5;
-        border-radius: 0.25rem;
-      }
-
-      .btn-action-button {
-        text-transform: lowercase;
-        font-size: 11px !important;
-        border-radius: 7px !important;
-        color: white !important;
-        padding: 4px 5px !important;
-        background-color: #1d2643 !important;
-      }
-
-      .action-buttons {
-        position: fixed;
-        bottom: 14px;
-        right: 20px;
-        z-index: 1200;
-      }
-
-      .svg-chart-container:before {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 0;
-        bottom: 0;
-        background: radial-gradient(circle at center, #04192b 0, #000b0e 100%);
-      }
-    </style>
     <div class="action-buttons">
-      <button
-        onclick='let newNode = {imageUrl:"https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg",name:"New Team",size: 125, members: [], head: "Team Lead"};
-          newNode.id = "node_" + index++;
-          if(selectedNode){
-            newNode.parentId = selectedNode.id;
-          } else {
-            newNode.parentId = rootNodeId;
-          }
-          let chartData = chart.data();
-          chartData.push(newNode);
-          updateEmployees(chartData);
-        '
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-add" class="btn btn-action-button waves-effect waves-light">
         <i class="fas fa-folder-plus"></i> Add Node
       </button>
       <br />
-      <button
-        onclick='openModal()'
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-edit" class="btn btn-action-button waves-effect waves-light">
         <i class="fas fa-edit"></i> Edit Node
       </button>
       <br />
-      <button
-        onclick='deleteNode()'
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-delete" class="btn btn-action-button waves-effect waves-light">
         <i class="fas fa-trash"></i> Delete Node
       </button>
       <br />
-      <button
-        onclick='chart.expandAll().render()'
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-expand-all" class="btn btn-action-button waves-effect waves-light">
         <i class="fas fa-chevron-down"></i> Expand all
       </button>
       <br />
-
-      <button
-        onclick='chart.collapseAll().render()'
-        class="btn btn-action-button waves-effect waves-light"
-      >
-        <i class="fas fa-chevron-up"></i> Collapse all</button
-      ><br />
-      <button
-        onclick="chart.fit()"
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-collapse-all" class="btn btn-action-button waves-effect waves-light">
+        <i class="fas fa-chevron-up"></i> Collapse all
+      </button>
+      <br />
+      <button id="btn-fit" class="btn btn-action-button waves-effect waves-light">
         <i class="fas fa-sync"></i> Fit to screen
       </button>
       <br />
-      <button
-        onclick="chart.zoomOut()"
-        class="btn btn-action-button waves-effect waves-light"
-      >
-        <i class="fas fa-minus"></i> zoom out</button
-      ><br />
-      <button
-        onclick="chart.zoomIn()"
-        class="btn btn-action-button waves-effect waves-light"
-      >
-        <i class="fas fa-plus"></i> zoom in
+      <button id="btn-zoom-out" class="btn btn-action-button waves-effect waves-light">
+        <i class="fas fa-minus"></i> Zoom out
       </button>
       <br />
-      <button
-        onclick="chart.exportImg({full:true})"
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-zoom-in" class="btn btn-action-button waves-effect waves-light">
+        <i class="fas fa-plus"></i> Zoom in
+      </button>
+      <br />
+      <button id="btn-export-img" class="btn btn-action-button waves-effect waves-light">
         <i class="far fa-images"></i> Export full img
       </button>
       <br />
-
-      <button
-        onclick="chart.exportSvg()"
-        class="btn btn-action-button waves-effect waves-light"
-      >
+      <button id="btn-export-svg" class="btn btn-action-button waves-effect waves-light">
         <i class="fas fa-file-download"></i> Export svg
       </button>
       <br />
-      <!-- button
-        onclick="downloadPdf()"
-        class="btn btn-action-button waves-effect waves-light"
-      >
-        <i class="far fa-file-pdf"></i> Export pdf
-      </button -->
-      <br />
     </div>
 
-</body>
-  </html>
+    <script src="https://d3js.org/d3.v7.min.js?v=1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@2?v=1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js?v=1"></script>
+    <script type="module" src="/static/js/app.js"></script>
+  </body>
+</html>

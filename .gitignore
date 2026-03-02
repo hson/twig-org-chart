@@ -1,0 +1,29 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+bin/
+include/
+lib/
+pyvenv.cfg
+
+# Test/cache artifacts
+.pytest_cache/
+
+# Local databases and lock/temp files
+*.db
+*.sqlite
+*.sqlite3
+.~lock.*
+
+# Local tool/editor artifacts
+.aider*
+.claude/
+
+# OS/editor noise
+.DS_Store
+.vscode/
+.idea/
