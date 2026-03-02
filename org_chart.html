@@ -16,6 +16,25 @@
 
     <script>
       var chart;
+      function estimateWrappedLines(text, maxCharsPerLine) {
+        if (!text) {
+          return 1;
+        }
+        return Math.max(1, Math.ceil(String(text).length / maxCharsPerLine));
+      }
+
+      function getRequiredNodeHeight(nodeData) {
+        const nameLines = estimateWrappedLines(nodeData.name, 18);
+        const headLines = estimateWrappedLines(nodeData.head, 22);
+        const members = Array.isArray(nodeData.members) ? nodeData.members : [];
+        const memberLines = members.reduce((sum, member) => {
+          return sum + estimateWrappedLines(member, 26);
+        }, 0);
+
+        // header + vertical paddings + text rows + some breathing room
+        return 70 + (nameLines * 24) + (headLines * 20) + (memberLines * 18);
+      }
+
       fetch('/employees')
         .then(response => response.json())
         .then(data => {
@@ -23,8 +42,9 @@
             .container('.chart-container')
             .data(data)
             .nodeHeight((d) => {
-              const lines = d.data.members.length;
-              return d.data.size ? d.data.size : 120 + (lines * 20)
+              const requested = Number(d.data.size) || 0;
+              const required = getRequiredNodeHeight(d.data);
+              return Math.max(requested, required, 125);
             })
           .nodeWidth((d) => 250)
           .initialZoom(0.7)
@@ -46,10 +66,10 @@
           })
           .nodeContent(function (d, i, arr, state) {
             return `
-            <div class="node-outer" style="padding-top:0px;background-color:#00f600;margin-left:1px;border-radius:2px;overflow:visible">
-              <div class="node-inner" style="padding-top:0px;background-color:white;border:1px solid lightgray;">
-               <div class="node-header" style="margin-top:0px;background-color:#3AB6E3;height:10px;width:${d.width - 2}px;border-radius:1px"></div>
-               <div class="node-content" style="position:relative;padding:20px; padding-top:5px;text-align:center">
+            <div class="node-outer" style="width:${d.width}px;height:${d.height}px;margin:0;padding:0;box-sizing:border-box;">
+              <div class="node-inner" style="width:100%;height:100%;margin:0;padding:0;background-color:white;border:1px solid lightgray;box-sizing:border-box;display:flex;flex-direction:column;">
+               <div class="node-header" style="margin:0;background-color:#3AB6E3;height:10px;width:100%;border-radius:1px"></div>
+               <div class="node-content" style="position:relative;padding:20px;padding-top:5px;text-align:center;box-sizing:border-box;flex:1;">
                    <div class="node-name" style="padding-bottom:10px;color:#111672;font-size:20px;font-weight:bold"> ${
                      d.data.name
                    } </div>
@@ -65,34 +85,18 @@
   `;
           })
           .nodeUpdate(function (d, i, arr) {
-            const nodeFoObjDiv = d3.select(this).select('.node-foreign-object-div');
             const nodeRect = d3.select(this).select('.node-rect');
-            const nodeContent = d3.select(this).select('.node-content');
-            const buttonGroup = d3.select(this).select('.node-button-g');
-
-            if (nodeFoObjDiv.node() && nodeRect.node()) {
-                const nodeFoObjDivWidth = nodeFoObjDiv.node().getBoundingClientRect().width;
-                const nodeFoObjDivHeight = nodeFoObjDiv.node().getBoundingClientRect().height;
-
-                nodeRect
-                    .attr('width', nodeFoObjDivWidth)
-                    .attr('height', nodeFoObjDivHeight)
-                    .attr('stroke', (d) =>
-                        d.data._highlighted || d.data._upToTheRootHighlighted
-                        ? '#14760D'
-                        : '#ddd'
-                    )
-                    .attr(
-                        'stroke-width',
-                        d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
-                    );
-            }
-            
-            if (nodeContent.node() && buttonGroup.node()) {
-              buttonGroup.style('top', null);
-              buttonGroup.style('position', 'absolute');
-              buttonGroup.style('bottom', '0px');
-              buttonGroup.style('transform', null);
+            if (nodeRect.node()) {
+              nodeRect
+                .attr('stroke', (d) =>
+                  d.data._highlighted || d.data._upToTheRootHighlighted
+                  ? '#14760D'
+                  : '#ddd'
+                )
+                .attr(
+                  'stroke-width',
+                  d.data._highlighted || d.data._upToTheRootHighlighted ? 4 : 1
+                );
             }
           })
           .onNodeClick(function (d) {
