@@ -1,7 +1,7 @@
 import random
 
 
-def _member_names(rng, prefix, count):
+def _member_names(prefix, count):
     return [f"{prefix} Member {i + 1}" for i in range(count)]
 
 
@@ -13,7 +13,7 @@ def generate_example_org_chart(seed=42):
             "id": "org_root",
             "name": "Example Community Organization",
             "head": "Executive Lead",
-            "members": _member_names(rng, "Board", 6),
+            "members": _member_names("Board", 6),
             "parentId": None,
             "size": 200,
             "tags": ["Board"],
@@ -35,7 +35,7 @@ def generate_example_org_chart(seed=42):
                 "id": team_id,
                 "name": team_name,
                 "head": f"{team_name} Lead",
-                "members": _member_names(rng, team_name.split()[0], rng.randint(2, 4)),
+                "members": _member_names(team_name.split()[0], rng.randint(2, 4)),
                 "parentId": "org_root",
                 "size": 140,
             }
@@ -60,7 +60,7 @@ def generate_example_org_chart(seed=42):
                 "id": node_id,
                 "name": node_name,
                 "head": f"{node_name} Lead",
-                "members": _member_names(rng, node_name.split()[0], rng.randint(1, 3)),
+                "members": _member_names(node_name.split()[0], rng.randint(1, 3)),
                 "parentId": parent_id,
                 "size": 130,
             }

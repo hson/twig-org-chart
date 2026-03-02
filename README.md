@@ -26,9 +26,11 @@ The repository is now generalized:
 
 ## Main Files
 
-- `server.py`: Flask app + API + SQLite persistence
+- `server.py`: Flask routes/controllers
+- `data_access.py`: SQLite schema and persistence layer
+- `validation.py`: request payload and graph integrity validation
+- `sample_data.py`: deterministic sample-data generator
 - `org_chart.html`: chart UI, interaction logic, modal editing
-- `example_data.py`: deterministic example data generator
 - `org_chart.db`: SQLite database
 - `test_file_operations.py`: API/data-layer tests
 
@@ -96,7 +98,7 @@ Notes:
 
 ## Generated Example Data
 
-When the database is empty, the server seeds it automatically from `example_data.py`.
+When the database is empty, the server seeds it automatically from `sample_data.py`.
 
 The generated sample chart is deterministic and contains neutral placeholder teams and members.
 
@@ -113,10 +115,16 @@ The generated sample chart is deterministic and contains neutral placeholder tea
 
 ## Tests
 
-Run:
+Run Python/API tests:
 
 ```bash
 pytest -q
+```
+
+Run frontend helper tests (Node built-in test runner):
+
+```bash
+node --test tests/js/helpers.test.mjs
 ```
 
 Coverage includes:

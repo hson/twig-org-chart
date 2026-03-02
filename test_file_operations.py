@@ -3,7 +3,8 @@ from unittest.mock import patch
 
 import pytest
 
-from server import EMPLOYEES_TABLE_SCHEMA, app
+from data_access import EMPLOYEES_TABLE_SCHEMA
+from server import app
 
 
 @pytest.fixture
@@ -57,6 +58,44 @@ def test_empty_db_is_seeded_on_first_read(client):
     ],
 )
 def test_validation_errors(client, payload, error_fragment):
+    response = client.post("/update_employees", json=payload)
+    assert response.status_code == 400
+    assert error_fragment in response.get_json()["error"]
+
+
+@pytest.mark.parametrize(
+    "payload,error_fragment",
+    [
+        (
+            [
+                {"id": "root", "name": "Root", "parentId": None, "members": []},
+                {"id": "child", "name": "Child", "parentId": "missing", "members": []},
+            ],
+            'references missing parent',
+        ),
+        (
+            [
+                {"id": "same", "name": "Self Parent", "parentId": "same", "members": []},
+            ],
+            'cannot have itself as parent',
+        ),
+        (
+            [
+                {"id": "a", "name": "A", "parentId": "b", "members": []},
+                {"id": "b", "name": "B", "parentId": "a", "members": []},
+            ],
+            'Cycle detected',
+        ),
+        (
+            [
+                {"id": "dup", "name": "D1", "parentId": None, "members": []},
+                {"id": "dup", "name": "D2", "parentId": None, "members": []},
+            ],
+            'Duplicate node id values are not allowed',
+        ),
+    ],
+)
+def test_graph_integrity_validation_errors(client, payload, error_fragment):
     response = client.post("/update_employees", json=payload)
     assert response.status_code == 400
     assert error_fragment in response.get_json()["error"]

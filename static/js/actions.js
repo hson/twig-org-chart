@@ -1,38 +1,49 @@
 import { updateEmployees } from './api.js';
 import { closeModal, getModalPayload, openModal } from './modal.js';
-import { state, } from './state.js';
+import { getState, incrementIndex } from './state.js';
 import { clearNodeHighlight } from './chart.js';
+import { deleteNodeAndChildren } from './treeUtils.js';
 
-async function persistChartData(chartData) {
-  await updateEmployees(chartData);
+async function applyAndPersist(mutatorFn) {
+  const state = getState();
+  const currentData = state.chart.data();
+  const nextData = mutatorFn(currentData);
+
+  state.chart.data(nextData);
+  await updateEmployees(nextData);
   state.chart.render();
 }
 
-function deleteNodeAndChildren(nodeId, data) {
-  const filteredData = data.filter((node) => node.id !== nodeId);
-  const children = data.filter((node) => node.parentId === nodeId);
-  let newData = filteredData;
-  children.forEach((child) => {
-    newData = deleteNodeAndChildren(child.id, newData);
-  });
-  return newData;
-}
-
 async function onSaveModal() {
+  const state = getState();
   const { nodeId, name, head, members } = getModalPayload();
-  state.chart.data().forEach((node) => {
-    if (node.id === nodeId) {
-      node.name = name;
-      node.head = head;
-      node.members = members;
-    }
-  });
+  await applyAndPersist((data) =>
+    data.map((node) => {
+      if (node.id === nodeId) {
+        return {
+          ...node,
+          name,
+          head,
+          members,
+        };
+      }
+      return node;
+    }),
+  );
 
-  await persistChartData(state.chart.data());
+  if (state.selectedNode) {
+    const selectedData = state.selectedNode.data || state.selectedNode;
+    if (selectedData.id === nodeId) {
+      selectedData.name = name;
+      selectedData.head = head;
+      selectedData.members = members;
+    }
+  }
   closeModal();
 }
 
 async function onAddNode() {
+  const state = getState();
   const newNode = {
     imageUrl: 'https://raw.githubusercontent.com/bumbeishvili/Assets/master/Projects/D3/Organization%20Chart/cto.jpg',
     name: 'New Team',
@@ -41,26 +52,23 @@ async function onAddNode() {
     head: 'Team Lead',
   };
 
-  newNode.id = `node_${state.index++}`;
+  newNode.id = `node_${incrementIndex() - 1}`;
   newNode.parentId = state.selectedNode ? state.selectedNode.id : state.rootNodeId;
-
-  const chartData = state.chart.data();
-  chartData.push(newNode);
-  await persistChartData(chartData);
+  await applyAndPersist((data) => [...data, newNode]);
 }
 
 async function onDeleteNode() {
+  const state = getState();
   if (!state.selectedNode) {
     return;
   }
 
-  const updatedData = deleteNodeAndChildren(state.selectedNode.id, state.chart.data());
-  state.chart.data(updatedData);
-  await persistChartData(state.chart.data());
+  await applyAndPersist((data) => deleteNodeAndChildren(state.selectedNode.id, data));
   clearNodeHighlight();
 }
 
 export function bindActions() {
+  const state = getState();
   document.getElementById('btn-add').addEventListener('click', () => onAddNode().catch(console.error));
   document.getElementById('btn-edit').addEventListener('click', openModal);
   document.getElementById('btn-delete').addEventListener('click', () => onDeleteNode().catch(console.error));

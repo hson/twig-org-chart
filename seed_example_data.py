@@ -1,15 +1,15 @@
 import sqlite3
 
-from example_data import generate_example_org_chart
-from server import _initialize_db, _write_employees
+from data_access import initialize_db, write_employees
+from sample_data import generate_example_org_chart
 
 
 def main():
     conn = sqlite3.connect('org_chart.db')
     conn.row_factory = sqlite3.Row
     try:
-        _initialize_db(conn, seed_if_empty=False)
-        _write_employees(conn, generate_example_org_chart())
+        initialize_db(conn, seed_if_empty=False)
+        write_employees(conn, generate_example_org_chart())
         conn.commit()
     finally:
         conn.close()

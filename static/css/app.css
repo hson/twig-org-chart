@@ -1,9 +1,26 @@
+:root {
+  --bg-page: #000c0e;
+  --frame-color: #001317;
+  --surface: #f6f6f6;
+  --modal-text: #1e2a44;
+  --modal-title: #10224d;
+  --modal-label: #3d4f77;
+  --input-border: #b8c7e7;
+  --input-focus: #4b8dff;
+  --input-focus-outline: #9fc5ff;
+  --chip-bg: #dce9ff;
+  --chip-text: #1e3d80;
+  --chip-remove: #244a98;
+  --btn-bg: #1d2643;
+  --btn-text: #ffffff;
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #000c0e;
+  background-color: var(--bg-page);
 }
 
 body {
@@ -17,8 +34,8 @@ body {
   min-height: 680px;
   width: 100%;
   box-sizing: border-box;
-  border: 8px solid #001317;
-  background-color: #f6f6f6;
+  border: 8px solid var(--frame-color);
+  background-color: var(--surface);
   overflow: hidden;
 }
 
@@ -42,7 +59,7 @@ body {
   border: 1px solid #c8d4ea;
   background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
   box-shadow: 0 20px 50px rgba(0, 20, 60, 0.35);
-  color: #1e2a44;
+  color: var(--modal-text);
   font-family: "Segoe UI", "Helvetica Neue", sans-serif;
 }
 
@@ -56,7 +73,7 @@ body {
 .modal-title-row h2 {
   margin: 0;
   font-size: 24px;
-  color: #10224d;
+  color: var(--modal-title);
 }
 
 .modal-close {
@@ -78,13 +95,13 @@ body {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #3d4f77;
+  color: var(--modal-label);
 }
 
 .modal-input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #b8c7e7;
+  border: 1px solid var(--input-border);
   border-radius: 10px;
   padding: 10px 12px;
   font-size: 15px;
@@ -93,12 +110,12 @@ body {
 }
 
 .modal-input:focus {
-  outline: 2px solid #9fc5ff;
-  border-color: #4b8dff;
+  outline: 2px solid var(--input-focus-outline);
+  border-color: var(--input-focus);
 }
 
 .members-editor {
-  border: 1px solid #b8c7e7;
+  border: 1px solid var(--input-border);
   border-radius: 10px;
   background: #fff;
   padding: 8px;
@@ -119,14 +136,14 @@ body {
   padding: 5px 8px;
   border-radius: 999px;
   font-size: 13px;
-  background: #dce9ff;
-  color: #1e3d80;
+  background: var(--chip-bg);
+  color: var(--chip-text);
 }
 
 .member-chip-remove {
   border: 0;
   background: transparent;
-  color: #244a98;
+  color: var(--chip-remove);
   cursor: pointer;
   font-size: 15px;
   line-height: 1;
@@ -179,7 +196,7 @@ body {
 .btn {
   margin: 3px;
   color: inherit;
-  text-transform: uppercase;
+  text-transform: lowercase;
   word-wrap: break-word;
   white-space: normal;
   cursor: pointer;
@@ -194,12 +211,11 @@ body {
 }
 
 .btn-action-button {
-  text-transform: lowercase;
-  font-size: 11px !important;
-  border-radius: 7px !important;
-  color: white !important;
-  padding: 4px 5px !important;
-  background-color: #1d2643 !important;
+  font-size: 11px;
+  border-radius: 7px;
+  color: var(--btn-text);
+  padding: 4px 5px;
+  background-color: var(--btn-bg);
 }
 
 .action-buttons {

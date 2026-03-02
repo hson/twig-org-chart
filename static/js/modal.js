@@ -1,4 +1,9 @@
-import { state } from './state.js';
+import {
+  getModalMembers,
+  getState,
+  setModalMembers,
+} from './state.js';
+import { addUniqueMembers } from './memberUtils.js';
 
 const modalEl = document.getElementById('modal');
 const nameEl = document.getElementById('modal-name');
@@ -8,7 +13,7 @@ const memberChipsEl = document.getElementById('modal-members-chips');
 
 export function renderModalMembers() {
   memberChipsEl.innerHTML = '';
-  state.modalMembers.forEach((member, index) => {
+  getModalMembers().forEach((member, index) => {
     const chip = document.createElement('span');
     chip.className = 'member-chip';
     chip.innerHTML = `${member}<button type="button" class="member-chip-remove" data-index="${index}" aria-label="Remove member">&times;</button>`;
@@ -17,17 +22,7 @@ export function renderModalMembers() {
 }
 
 export function addModalMembers(rawValue) {
-  const values = String(rawValue || '')
-    .split(/[,\n;]+/)
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  values.forEach((value) => {
-    if (!state.modalMembers.includes(value)) {
-      state.modalMembers.push(value);
-    }
-  });
-
+  setModalMembers(addUniqueMembers(getModalMembers(), rawValue));
   renderModalMembers();
 }
 
@@ -37,6 +32,7 @@ export function commitModalMemberInput() {
 }
 
 export function openModal() {
+  const state = getState();
   if (!state.selectedNode) {
     return;
   }
@@ -44,9 +40,11 @@ export function openModal() {
   const nodeData = state.selectedNode.data || state.selectedNode;
   nameEl.value = nodeData.name || '';
   headEl.value = nodeData.head || '';
-  state.modalMembers = Array.isArray(nodeData.members)
-    ? nodeData.members.map((member) => String(member).trim()).filter(Boolean)
-    : [];
+  setModalMembers(
+    Array.isArray(nodeData.members)
+      ? nodeData.members.map((member) => String(member).trim()).filter(Boolean)
+      : [],
+  );
 
   renderModalMembers();
   memberInputEl.value = '';
@@ -64,7 +62,7 @@ export function getModalPayload() {
     nodeId: modalEl.dataset.nodeId,
     name: nameEl.value,
     head: headEl.value,
-    members: state.modalMembers.slice(),
+    members: getModalMembers().slice(),
   };
 }
 
@@ -100,7 +98,9 @@ export function bindModalEvents(onSave) {
     if (event.target.classList.contains('member-chip-remove')) {
       const index = Number(event.target.dataset.index);
       if (!Number.isNaN(index)) {
-        state.modalMembers.splice(index, 1);
+        const members = getModalMembers().slice();
+        members.splice(index, 1);
+        setModalMembers(members);
         renderModalMembers();
       }
     }
