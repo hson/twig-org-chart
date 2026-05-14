@@ -22,6 +22,14 @@ pyvenv.cfg
 # Local tool/editor artifacts
 .aider*
 .claude/
+*.log
+
+# AI assistant files
+CLAUDE.md
+.cursorrules
+.cursor/
+.copilot/
+.github/copilot-instructions.md
 
 # OS/editor noise
 .DS_Store
