@@ -1,4 +1,4 @@
-# Org Chart Editor
+# twig-org-chart
 
 Generic, shareable org-chart editor built with Flask + SQLite + D3 Org Chart.
 
